@@ -24,6 +24,8 @@ import OrderTracking from './pages/OrderTracking';
 import ScrollToTop from './components/ScrollToTop';
 import { apiClient, withRetry } from './services/apiClient';
 import { useNotifier } from './context/NotificationProvider';
+import { WishlistProvider } from './context/WishlistContext';
+import Wishlist from './pages/Wishlist';
 
 const theme = createTheme({
   palette: {
@@ -224,6 +226,8 @@ function App() {
               <Route path="/shipping-returns" element={<ShippingReturns />} />
 
               <Route path="/order-tracking" element={<OrderTracking />} />
+
+              <Route path="/wishlist" element={<Wishlist addToCart={addToCart} />} />
 
               <Route path="/cart" element={<Cart cart={cart} setCart={setCart} />} />
 

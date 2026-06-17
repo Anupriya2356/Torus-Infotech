@@ -14,24 +14,42 @@ import Tooltip from '@mui/material/Tooltip';
 import AddShoppingCartRoundedIcon from '@mui/icons-material/AddShoppingCartRounded';
 import { useNavigate } from 'react-router-dom';
 
-const ACCENT_GRADIENT = 'linear-gradient(120deg, #38bdf8 0%, #2874f0 45%, #f50057 100%)';
+import { useWishlist } from '../context/WishlistContext';
+
+import FavoriteIcon from '@mui/icons-material/Favorite';
+import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
+import { IconButton } from '@mui/material';
+
+const ACCENT_GRADIENT =
+  'linear-gradient(120deg, #38bdf8 0%, #2874f0 45%, #f50057 100%)';
 
 export default function ProductCard({ product, addToCart }) {
   const navigate = useNavigate();
 
+  // ✅ FIX: define FIRST
   const canonicalId = product?._id || product?.id;
-  const formattedCategory = product?.category ? product.category.charAt(0).toUpperCase() + product.category.slice(1) : null;
-  const ratingValue = typeof product?.rating === 'number' ? product.rating : null;
-  const reviewCount = typeof product?.numReviews === 'number' ? product.numReviews : null;
+
+  // ✅ wishlist hook
+  const { addToWishlist, removeFromWishlist, isWishlisted } = useWishlist();
+
+  const wishlisted = isWishlisted(canonicalId);
+
+  const formattedCategory = product?.category
+    ? product.category.charAt(0).toUpperCase() + product.category.slice(1)
+    : null;
+
+  const ratingValue =
+    typeof product?.rating === 'number' ? product.rating : null;
+
+  const reviewCount =
+    typeof product?.numReviews === 'number' ? product.numReviews : null;
 
   const handleViewDetails = () => {
-    if (!canonicalId) {
-      return;
-    }
+    if (!canonicalId) return;
     navigate(`/product/${canonicalId}`);
   };
 
-  const handleCardClick = event => {
+  const handleCardClick = (event) => {
     if (!canonicalId) return;
     const button = event.target.closest('button');
     if (button) return;
@@ -46,7 +64,8 @@ export default function ProductCard({ product, addToCart }) {
         display: 'flex',
         flexDirection: 'column',
         border: '1px solid rgba(15,23,42,0.06)',
-        transition: 'transform 0.35s cubic-bezier(0.22,1,0.36,1), box-shadow 0.35s ease, border-color 0.35s ease',
+        transition:
+          'transform 0.35s cubic-bezier(0.22,1,0.36,1), box-shadow 0.35s ease, border-color 0.35s ease',
         '&:hover': {
           transform: 'translateY(-8px)',
           boxShadow: '0 28px 50px rgba(40, 116, 240, 0.18)',
@@ -58,6 +77,7 @@ export default function ProductCard({ product, addToCart }) {
       }}
       onClick={handleCardClick}
     >
+      {/* IMAGE SECTION */}
       <Box
         sx={{
           position: 'relative',
@@ -70,8 +90,8 @@ export default function ProductCard({ product, addToCart }) {
         <CardMedia
           component="img"
           className="product-media"
-          alt={product.name}
-          src={product.image}
+          alt={product?.name}
+          src={product?.image}
           loading="eager"
           sx={{
             position: 'absolute',
@@ -84,6 +104,8 @@ export default function ProductCard({ product, addToCart }) {
             transition: 'transform 0.45s cubic-bezier(0.22,1,0.36,1)',
           }}
         />
+
+        {/* CATEGORY CHIP */}
         {formattedCategory && (
           <Chip
             size="small"
@@ -99,24 +121,55 @@ export default function ProductCard({ product, addToCart }) {
             }}
           />
         )}
+
+        {/* ❤️ WISHLIST BUTTON (FIXED) */}
+        <IconButton
+          onClick={(e) => {
+            e.stopPropagation();
+            wishlisted
+              ? removeFromWishlist(canonicalId)
+              : addToWishlist(product);
+          }}
+          sx={{
+            position: 'absolute',
+            top: 8,
+            right: 8,
+            color: wishlisted ? 'red' : 'grey',
+            background: 'rgba(255,255,255,0.9)',
+            '&:hover': { background: 'white' },
+            zIndex: 2,
+          }}
+        >
+          {wishlisted ? <FavoriteIcon /> : <FavoriteBorderIcon />}
+        </IconButton>
       </Box>
 
       <Divider />
 
+      {/* CONTENT */}
       <CardContent>
-        <Typography gutterBottom variant="h5" component="div">
-          {product.name}
+        <Typography gutterBottom variant="h5">
+          {product?.name}
         </Typography>
+
         <Typography variant="body2" color="text.secondary" noWrap>
-          {product.description}
+          {product?.description}
         </Typography>
+
         <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1.5 }}>
           <Typography variant="h6" color="primary" sx={{ fontWeight: 700 }}>
-            ${product.price.toFixed(2)}
+            ${product?.price ? product.price.toFixed(2) : '0.00'}
           </Typography>
+
           {ratingValue !== null && (
             <Stack direction="row" spacing={0.5} alignItems="center">
-              <Rating name={`rating-${canonicalId}`} value={ratingValue} precision={0.5} readOnly size="small" />
+              <Rating
+                name={`rating-${canonicalId}`}
+                value={ratingValue}
+                precision={0.5}
+                readOnly
+                size="small"
+              />
               {reviewCount !== null && (
                 <Typography variant="caption" color="text.secondary">
                   ({reviewCount})
@@ -125,31 +178,46 @@ export default function ProductCard({ product, addToCart }) {
             </Stack>
           )}
         </Stack>
+
         {typeof product?.stock === 'number' && (
-          <Typography variant="caption" color={product.stock > 5 ? 'success.main' : 'warning.main'} sx={{ mt: 1, display: 'block' }}>
-            {product.stock > 5 ? `${product.stock} in stock` : 'Limited stock available'}
+          <Typography
+            variant="caption"
+            color={product.stock > 5 ? 'success.main' : 'warning.main'}
+            sx={{ mt: 1, display: 'block' }}
+          >
+            {product.stock > 5
+              ? `${product.stock} in stock`
+              : 'Limited stock available'}
           </Typography>
         )}
       </CardContent>
 
-      <CardActions disableSpacing sx={{ justifyContent: 'space-between', px: 2, pb: 2, mt: 'auto' }}>
+      {/* ACTIONS */}
+      <CardActions
+        disableSpacing
+        sx={{ justifyContent: 'space-between', px: 2, pb: 2, mt: 'auto' }}
+      >
         <Button
           size="small"
           variant="contained"
           startIcon={<AddShoppingCartRoundedIcon />}
-          onClick={event => {
+          onClick={(event) => {
             event.stopPropagation();
             addToCart(product);
           }}
-          sx={{ background: ACCENT_GRADIENT, boxShadow: '0 10px 22px rgba(40,116,240,0.3)', '&:hover': { boxShadow: '0 14px 28px rgba(245,0,87,0.32)' } }}
+          sx={{
+            background: ACCENT_GRADIENT,
+            boxShadow: '0 10px 22px rgba(40,116,240,0.3)',
+          }}
         >
           Add to Cart
         </Button>
+
         <Tooltip title="See full specs" arrow>
           <Button
             size="small"
             color="inherit"
-            onClick={event => {
+            onClick={(event) => {
               event.stopPropagation();
               handleViewDetails();
             }}
